@@ -45,26 +45,48 @@ RECIPE = (
 )
 
 
-def main():
-    text = RECIPE
-    # Gates first, cheapest failure first: blank, then length (the
-    # 1-1000 character gate), then control characters — so the first
-    # message names the root problem.
+def validate_entry(text):
+    """Check the entry against the competition gate.
+
+    Returns None when the text passes, otherwise a short message
+    naming the first gate that fails, cheapest failure first:
+    blank, then the 1-1000 character gate, then control characters.
+    """
     if not text.strip():
-        print("gate failure: entry is blank", file=sys.stderr)
-        sys.exit(1)
+        return "entry is blank"
     if not 1 <= len(text) <= 1000:
-        print(
-            "gate failure: entry is %d characters, gate needs 1-1000"
-            % len(text),
-            file=sys.stderr,
-        )
-        sys.exit(1)
+        return "entry is %d characters, gate needs 1-1000" % len(text)
     if any(
         (ord(ch) < 32 and ch not in ("\t", "\n")) or ord(ch) == 127 for ch in text
     ):
-        print("gate failure: entry contains control characters", file=sys.stderr)
+        return "entry contains control characters"
+    return None
+
+
+def describe_entry(text):
+    """One-line summary of the entry for the run log."""
+    words = text.split()
+    lines = text.splitlines()
+    return "%d characters, %d bytes, %d words, %d lines" % (
+        len(text),
+        len(text.encode("utf-8")),
+        len(words),
+        len(lines),
+    )
+
+
+def main():
+    text = RECIPE
+    # Gates first, via validate_entry, so the first message names
+    # the root problem. With --check, only validate and report.
+    problem = validate_entry(text)
+    if problem is not None:
+        print("gate failure: %s" % problem, file=sys.stderr)
         sys.exit(1)
+
+    if "--check" in sys.argv[1:]:
+        print("entry valid: %s" % describe_entry(text))
+        return
 
     out_dir = os.environ.get("OUTPUT_DIR", "/output")
     os.makedirs(out_dir, exist_ok=True)
